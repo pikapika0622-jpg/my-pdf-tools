@@ -1,0 +1,59 @@
+name: Build and Deploy BentoPDF (zh-TW)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下載官方 BentoPDF v2.8.12 原始碼
+        uses: actions/checkout@v4
+        with:
+          repository: alam00000/bentopdf
+          ref: v2.8.12
+
+      - name: 設定 Node.js 環境
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 安裝相依套件
+        run: npm install
+
+      - name: 以繁體中文與子路徑參數編譯
+        env:
+          BASE_URL: /my-pdf-tools/
+          SIMPLE_MODE: "true"
+          VITE_DEFAULT_LANGUAGE: zh-TW
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          npm run build
+          touch dist/.nojekyll
+
+      - name: 設定 GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: 打包網站成品
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+      - name: 部署至 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
